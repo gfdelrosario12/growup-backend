@@ -1,0 +1,37 @@
+# Git
+src/test/
+# Tests
+
+docs/
+CHANGELOG.md
+README.md
+# Documentation
+
+.env.*.local
+.env.local
+.env
+# Environment
+
+*.ear
+*.war
+*.jar
+*.class
+# Build artifacts
+
+.DS_Store
+*.ipr
+*.iws
+*.iml
+.idea/
+.vscode/
+# IDE
+
+.m2/
+target/
+# Maven
+
+.gitattributes
+.gitignore
+.git
+
+

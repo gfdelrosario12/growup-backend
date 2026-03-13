@@ -24,27 +24,31 @@ public class SensorReadingService {
     ===================================================== */
 
     public SensorReading save(SensorReading reading) {
+
         if (reading == null) {
             throw new IllegalArgumentException("SensorReading cannot be null");
         }
 
-        // 1️⃣ Auto timestamp if not provided
         if (reading.getTimestamp() == null) {
             reading.setTimestamp(LocalDateTime.now());
         }
 
         double score = 100;
-        boolean phAlert = false;
-        boolean temperatureAlert = false;
-        boolean humidityAlert = false;
-        boolean waterLevelAlert = false;
-        boolean waterFlowAlert = false;
+
+        Boolean phAlert = false;
+        Boolean temperatureAlert = false;
+        Boolean humidityAlert = false;
+        Boolean waterLevelAlert = false;
+        Boolean waterFlowAlert = false;
+
         String overallStatus = "NORMAL";
 
         /* =========================
-           pH Validation (6.5 - 7.5)
+           pH Validation
         ========================== */
+
         if (reading.getPhLevel() != null) {
+
             double ph = reading.getPhLevel();
 
             if (ph < 6.5 || ph > 7.5) {
@@ -57,9 +61,11 @@ public class SensorReadingService {
         }
 
         /* =========================
-           Water Temperature (20 - 26°C)
+           Water Temperature
         ========================== */
+
         if (reading.getWaterTemp() != null) {
+
             double temp = reading.getWaterTemp();
 
             if (temp < 20 || temp > 26) {
@@ -72,9 +78,11 @@ public class SensorReadingService {
         }
 
         /* =========================
-           Humidity Check (40 - 90% optimal for most plants)
+           Humidity
         ========================== */
+
         if (reading.getHumidity() != null) {
+
             double humidity = reading.getHumidity();
 
             if (humidity < 40 || humidity > 90) {
@@ -87,12 +95,13 @@ public class SensorReadingService {
         }
 
         /* =========================
-           Water Level (safe range varies by system)
+           Water Level
         ========================== */
+
         if (reading.getWaterLevel() != null) {
+
             double level = reading.getWaterLevel();
 
-            // Assuming 20-80% is safe range
             if (level < 20 || level > 80) {
                 score -= 15;
                 waterLevelAlert = true;
@@ -103,9 +112,11 @@ public class SensorReadingService {
         }
 
         /* =========================
-           Water Flow (0.5 - 2.0 L/min for aquaponics)
+           Water Flow
         ========================== */
+
         if (reading.getWaterFlow() != null) {
+
             double flow = reading.getWaterFlow();
 
             if (flow < 0.5 || flow > 2.0) {
@@ -115,13 +126,14 @@ public class SensorReadingService {
             }
         }
 
-        // Clamp score
         score = Math.max(0, Math.min(100, score));
 
         /* =========================
            Health Status
         ========================== */
+
         String healthStatus;
+
         if (score >= 85) {
             healthStatus = "Excellent";
         } else if (score >= 70) {
@@ -132,37 +144,39 @@ public class SensorReadingService {
             healthStatus = "Critical";
         }
 
-        // If critical health, set overall to CRITICAL
         if (healthStatus.equals("Critical")) {
             overallStatus = "CRITICAL";
         }
 
-        // Attach analytics
         reading.setWaterQualityScore(score);
         reading.setHealthStatus(healthStatus);
+
         reading.setPhAlert(phAlert);
         reading.setTemperatureAlert(temperatureAlert);
         reading.setHumidityAlert(humidityAlert);
         reading.setWaterLevelAlert(waterLevelAlert);
         reading.setWaterFlowAlert(waterFlowAlert);
+
         reading.setOverallStatus(overallStatus);
 
         return repository.save(reading);
     }
 
     /* =====================================================
-       GET ALL READINGS (with pagination)
+       GET ALL
     ===================================================== */
 
     public Page<SensorReading> getAll(Pageable pageable) {
+
         if (pageable == null) {
             throw new IllegalArgumentException("Pageable cannot be null");
         }
+
         return repository.findAll(pageable);
     }
 
     /* =====================================================
-       GET LATEST READING (returns Optional)
+       GET LATEST
     ===================================================== */
 
     public Optional<SensorReading> getLatest() {
@@ -170,27 +184,113 @@ public class SensorReadingService {
     }
 
     /* =====================================================
-       GET BY DATE RANGE (with pagination)
+       GET LAST 24 HOURS
     ===================================================== */
 
-    public Page<SensorReading> getByDateRange(LocalDateTime start, LocalDateTime end, Pageable pageable) {
+    public List<SensorReading> getLast24Hours() {
+
+        Optional<SensorReading> latest = repository.findFirstByOrderByTimestampDesc();
+
+        if (latest.isEmpty()) {
+            return List.of();
+        }
+
+        LocalDateTime latestTime = latest.get().getTimestamp();
+        LocalDateTime startTime = latestTime.minusHours(24);
+
+        return repository.findByTimestampBetweenOrderByTimestampAsc(startTime, latestTime);
+    }
+
+    /* =====================================================
+       GET LAST 7 DAYS
+    ===================================================== */
+
+    public List<SensorReading> getLast7Days() {
+
+        Optional<SensorReading> latest = repository.findFirstByOrderByTimestampDesc();
+
+        if (latest.isEmpty()) {
+            return List.of();
+        }
+
+        LocalDateTime latestTime = latest.get().getTimestamp();
+        LocalDateTime startTime = latestTime.minusDays(7);
+
+        return repository.findByTimestampBetweenOrderByTimestampAsc(startTime, latestTime);
+    }
+
+    /* =====================================================
+       GET LAST 30 DAYS
+    ===================================================== */
+
+    public List<SensorReading> getLast30Days() {
+
+        Optional<SensorReading> latest = repository.findFirstByOrderByTimestampDesc();
+
+        if (latest.isEmpty()) {
+            return List.of();
+        }
+
+        LocalDateTime latestTime = latest.get().getTimestamp();
+        LocalDateTime startTime = latestTime.minusDays(30);
+
+        return repository.findByTimestampBetweenOrderByTimestampAsc(startTime, latestTime);
+    }
+
+    /* =====================================================
+       GET LAST N HOURS
+    ===================================================== */
+
+    public List<SensorReading> getLastNHours(Integer hours) {
+
+        if (hours == null || hours <= 0) {
+            throw new IllegalArgumentException("Hours must be greater than 0");
+        }
+
+        Optional<SensorReading> latest = repository.findFirstByOrderByTimestampDesc();
+
+        if (latest.isEmpty()) {
+            return List.of();
+        }
+
+        LocalDateTime latestTime = latest.get().getTimestamp();
+        LocalDateTime startTime = latestTime.minusHours(hours);
+
+        return repository.findByTimestampBetweenOrderByTimestampAsc(startTime, latestTime);
+    }
+
+    /* =====================================================
+       GET DATE RANGE
+    ===================================================== */
+
+    public Page<SensorReading> getByDateRange(
+            LocalDateTime start,
+            LocalDateTime end,
+            Pageable pageable
+    ) {
+
         if (start == null || end == null) {
             throw new IllegalArgumentException("Start and end dates cannot be null");
         }
+
         if (start.isAfter(end)) {
             throw new IllegalArgumentException("Start date cannot be after end date");
         }
-        if (pageable == null) {
-            throw new IllegalArgumentException("Pageable cannot be null");
-        }
+
         return repository.findByTimestampBetween(start, end, pageable);
     }
 
     /* =====================================================
-       GET LAST 24 HOURS (without pagination - for charts)
-       Uses the latest timestamp in DB as reference point
+       GET BY ALERT STATUS
     ===================================================== */
 
-    public List<SensorReading> getLast24Hours() {
-        // Get the latest timestamp from database
-        Optional<SensorReading> latestReadingOpt = repository.findFirstByOrder
+    public List<SensorReading> getByAlertStatus(String status) {
+
+        if (status == null) {
+            throw new IllegalArgumentException("Status cannot be null");
+        }
+
+        return repository.findByOverallStatusOrderByTimestampDesc(status);
+    }
+
+}

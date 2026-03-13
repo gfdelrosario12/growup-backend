@@ -13,15 +13,15 @@ import java.util.Optional;
 @Repository
 public interface SensorReadingRepository extends JpaRepository<SensorReading, Long> {
 
-    /* =========================
+    /* =====================================================
        LATEST READING
-    ========================== */
+    ===================================================== */
 
     Optional<SensorReading> findFirstByOrderByTimestampDesc();
 
-    /* =========================
-       CUSTOM RANGE (with pagination)
-    ========================== */
+    /* =====================================================
+       DATE RANGE (WITH PAGINATION)
+    ===================================================== */
 
     Page<SensorReading> findByTimestampBetween(
             LocalDateTime start,
@@ -29,30 +29,30 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, Lo
             Pageable pageable
     );
 
-    /* =========================
-       CUSTOM RANGE (without pagination)
-       SORTED ASCENDING for time-series charts (oldest first)
-    ========================== */
+    /* =====================================================
+       DATE RANGE (ASCENDING - FOR CHARTS)
+       Oldest → Newest
+    ===================================================== */
 
     List<SensorReading> findByTimestampBetweenOrderByTimestampAsc(
             LocalDateTime start,
             LocalDateTime end
     );
 
-    /* =========================
-       CUSTOM RANGE - DESCENDING ORDER
-       For recent-first queries
-    ========================== */
+    /* =====================================================
+       DATE RANGE (DESCENDING - RECENT FIRST)
+    ===================================================== */
 
     List<SensorReading> findByTimestampBetweenOrderByTimestampDesc(
             LocalDateTime start,
             LocalDateTime end
     );
 
+    /* =====================================================
+       ALERT DASHBOARD
+       Sorted newest first
+    ===================================================== */
 
-    /* =========================
-       ALERT DASHBOARD SUPPORT
-    ========================== */
+    List<SensorReading> findByOverallStatusOrderByTimestampDesc(String overallStatus);
 
-    List<SensorReading> findByOverallStatus(String overallStatus);
 }
