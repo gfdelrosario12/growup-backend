@@ -28,17 +28,15 @@ public class SensorReading {
 
     private Double airTemp;        // °C
     private Double lightLevel;     // lux
-    private Double humidity;       // %
+    private Double humidity;       // % (Air humidity for plant growth monitoring)
     private Double airPressure;    // hPa
 
     /* =========================
-       NEW AQUA SENSOR FIELDS
+       AQUA SENSOR FIELDS
     ========================== */
 
-    private Double dissolvedOxygen;   // mg/L
     private Double waterLevel;        // cm or %
     private Double waterFlow;         // L/min
-    private Double ammonia;           // ppm
 
     @Column(nullable = false)
     private LocalDateTime timestamp;
@@ -54,10 +52,9 @@ public class SensorReading {
 
     private Boolean phAlert;
     private Boolean temperatureAlert;
-    private Boolean dissolvedOxygenAlert;
+    private Boolean humidityAlert;
     private Boolean waterLevelAlert;
     private Boolean waterFlowAlert;
-    private Boolean ammoniaAlert;
 
     /* System-wide status */
 
@@ -77,10 +74,8 @@ public class SensorReading {
             Double lightLevel,
             Double humidity,
             Double airPressure,
-            Double dissolvedOxygen,
             Double waterLevel,
             Double waterFlow,
-            Double ammonia,
             LocalDateTime timestamp
     ) {
         this.waterTemp = waterTemp;
@@ -89,10 +84,8 @@ public class SensorReading {
         this.lightLevel = lightLevel;
         this.humidity = humidity;
         this.airPressure = airPressure;
-        this.dissolvedOxygen = dissolvedOxygen;
         this.waterLevel = waterLevel;
         this.waterFlow = waterFlow;
-        this.ammonia = ammonia;
         this.timestamp = timestamp;
     }
 
@@ -163,14 +156,6 @@ public class SensorReading {
         this.airPressure = airPressure;
     }
 
-    public Double getDissolvedOxygen() {
-        return dissolvedOxygen;
-    }
-
-    public void setDissolvedOxygen(Double dissolvedOxygen) {
-        this.dissolvedOxygen = dissolvedOxygen;
-    }
-
     public Double getWaterLevel() {
         return waterLevel;
     }
@@ -185,14 +170,6 @@ public class SensorReading {
 
     public void setWaterFlow(Double waterFlow) {
         this.waterFlow = waterFlow;
-    }
-
-    public Double getAmmonia() {
-        return ammonia;
-    }
-
-    public void setAmmonia(Double ammonia) {
-        this.ammonia = ammonia;
     }
 
     public LocalDateTime getTimestamp() {
@@ -235,12 +212,12 @@ public class SensorReading {
         this.temperatureAlert = temperatureAlert;
     }
 
-    public Boolean getDissolvedOxygenAlert() {
-        return dissolvedOxygenAlert;
+    public Boolean getHumidityAlert() {
+        return humidityAlert;
     }
 
-    public void setDissolvedOxygenAlert(Boolean dissolvedOxygenAlert) {
-        this.dissolvedOxygenAlert = dissolvedOxygenAlert;
+    public void setHumidityAlert(Boolean humidityAlert) {
+        this.humidityAlert = humidityAlert;
     }
 
     public Boolean getWaterLevelAlert() {
@@ -259,13 +236,6 @@ public class SensorReading {
         this.waterFlowAlert = waterFlowAlert;
     }
 
-    public Boolean getAmmoniaAlert() {
-        return ammoniaAlert;
-    }
-
-    public void setAmmoniaAlert(Boolean ammoniaAlert) {
-        this.ammoniaAlert = ammoniaAlert;
-    }
 
     public String getOverallStatus() {
         return overallStatus;

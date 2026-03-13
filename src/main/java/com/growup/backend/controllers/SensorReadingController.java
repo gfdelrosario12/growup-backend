@@ -29,6 +29,8 @@ public class SensorReadingController {
     /* =====================================================
        SAVE NEW SENSOR READING
        (IoT Device POST)
+       Request body includes: waterTemp, phLevel, airTemp, lightLevel,
+       humidity, airPressure, waterLevel, waterFlow, timestamp
     ===================================================== */
 
     @PostMapping
@@ -51,6 +53,7 @@ public class SensorReadingController {
 
     /* =====================================================
        GET ALL READINGS (with pagination)
+       Includes humidity in response data
     ===================================================== */
 
     @GetMapping
@@ -77,6 +80,7 @@ public class SensorReadingController {
 
     /* =====================================================
        GET LATEST READING (Dashboard Live Poll)
+       Includes humidity for current environment conditions
     ===================================================== */
 
     @GetMapping("/latest")
@@ -99,6 +103,7 @@ public class SensorReadingController {
        (For Charts / Analytics)
        Returns data sorted by timestamp ascending (oldest first)
        Uses latest DB timestamp as reference point
+       Includes humidity trends
     ===================================================== */
 
     @GetMapping("/last-24h")
@@ -121,7 +126,8 @@ public class SensorReadingController {
                     "data", results,
                     "count", results.size(),
                     "earliestTimestamp", results.get(0).getTimestamp(),
-                    "latestTimestamp", results.get(results.size() - 1).getTimestamp()
+                    "latestTimestamp", results.get(results.size() - 1).getTimestamp(),
+                    "humidityIncluded", true
             ));
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
@@ -132,6 +138,7 @@ public class SensorReadingController {
     /* =====================================================
        GET LAST 7 DAYS
        (For Weekly Analytics)
+       Includes humidity trends over one week
     ===================================================== */
 
     @GetMapping("/last-7d")
@@ -154,7 +161,8 @@ public class SensorReadingController {
                     "data", results,
                     "count", results.size(),
                     "earliestTimestamp", results.get(0).getTimestamp(),
-                    "latestTimestamp", results.get(results.size() - 1).getTimestamp()
+                    "latestTimestamp", results.get(results.size() - 1).getTimestamp(),
+                    "humidityIncluded", true
             ));
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
@@ -165,6 +173,7 @@ public class SensorReadingController {
     /* =====================================================
        GET LAST 30 DAYS
        (For Monthly Analytics)
+       Includes humidity trends over one month
     ===================================================== */
 
     @GetMapping("/last-30d")
@@ -187,7 +196,8 @@ public class SensorReadingController {
                     "data", results,
                     "count", results.size(),
                     "earliestTimestamp", results.get(0).getTimestamp(),
-                    "latestTimestamp", results.get(results.size() - 1).getTimestamp()
+                    "latestTimestamp", results.get(results.size() - 1).getTimestamp(),
+                    "humidityIncluded", true
             ));
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
@@ -198,6 +208,7 @@ public class SensorReadingController {
     /* =====================================================
        GET LAST N HOURS (Generic)
        Example: /last-hours?hours=12
+       Includes humidity data for specified time window
     ===================================================== */
 
     @GetMapping("/last-hours")
@@ -227,7 +238,8 @@ public class SensorReadingController {
                     "data", results,
                     "count", results.size(),
                     "earliestTimestamp", results.get(0).getTimestamp(),
-                    "latestTimestamp", results.get(results.size() - 1).getTimestamp()
+                    "latestTimestamp", results.get(results.size() - 1).getTimestamp(),
+                    "humidityIncluded", true
             ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
@@ -244,6 +256,7 @@ public class SensorReadingController {
        /range?start=2026-03-01T00:00:00&end=2026-03-02T23:59:59&page=0&size=50
 
        Returns data sorted by timestamp ascending (oldest first)
+       Includes humidity for date range analysis
     ===================================================== */
 
     @GetMapping("/range")
@@ -305,7 +318,8 @@ public class SensorReadingController {
                     "totalElements", results.getTotalElements(),
                     "totalPages", results.getTotalPages(),
                     "currentPage", page,
-                    "pageSize", size
+                    "pageSize", size,
+                    "humidityIncluded", true
             ));
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
@@ -316,6 +330,7 @@ public class SensorReadingController {
     /* =====================================================
        GET BY ALERT STATUS
        (For Alert Dashboard)
+       Includes humidity alerts in response
     ===================================================== */
 
     @GetMapping("/alerts")
@@ -348,7 +363,8 @@ public class SensorReadingController {
                     "message", "Successfully fetched readings by alert status",
                     "status", status,
                     "data", results,
-                    "count", results.size()
+                    "count", results.size(),
+                    "alertsTracked", new String[]{"phAlert", "temperatureAlert", "humidityAlert", "waterLevelAlert", "waterFlowAlert"}
             ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()

@@ -22,135 +22,175 @@ public class SensorReadingService {
     /* =====================================================
        SAVE + BACKEND ANALYTICS
     ===================================================== */
-    public SensorReading save(SensorReading reading) {
-        if (reading == null) throw new IllegalArgumentException("SensorReading cannot be null");
 
-        if (reading.getTimestamp() == null) reading.setTimestamp(LocalDateTime.now());
+    public SensorReading save(SensorReading reading) {
+        if (reading == null) {
+            throw new IllegalArgumentException("SensorReading cannot be null");
+        }
+
+        // 1️⃣ Auto timestamp if not provided
+        if (reading.getTimestamp() == null) {
+            reading.setTimestamp(LocalDateTime.now());
+        }
 
         double score = 100;
-        boolean phAlert = false, temperatureAlert = false, dissolvedOxygenAlert = false,
-                waterLevelAlert = false, waterFlowAlert = false, ammoniaAlert = false;
+        boolean phAlert = false;
+        boolean temperatureAlert = false;
+        boolean humidityAlert = false;
+        boolean waterLevelAlert = false;
+        boolean waterFlowAlert = false;
         String overallStatus = "NORMAL";
 
-        // pH
+        /* =========================
+           pH Validation (6.5 - 7.5)
+        ========================== */
         if (reading.getPhLevel() != null) {
             double ph = reading.getPhLevel();
-            if (ph < 6.5 || ph > 7.5) { score -= 20; phAlert = true; overallStatus = "ATTENTION"; }
-            else if (ph < 6.7 || ph > 7.3) score -= 10;
+
+            if (ph < 6.5 || ph > 7.5) {
+                score -= 20;
+                phAlert = true;
+                overallStatus = "ATTENTION";
+            } else if (ph < 6.7 || ph > 7.3) {
+                score -= 10;
+            }
         }
 
-        // Water Temp
+        /* =========================
+           Water Temperature (20 - 26°C)
+        ========================== */
         if (reading.getWaterTemp() != null) {
             double temp = reading.getWaterTemp();
-            if (temp < 20 || temp > 26) { score -= 15; temperatureAlert = true; overallStatus = "ATTENTION"; }
-            else if (temp < 21 || temp > 25) score -= 5;
+
+            if (temp < 20 || temp > 26) {
+                score -= 15;
+                temperatureAlert = true;
+                overallStatus = "ATTENTION";
+            } else if (temp < 21 || temp > 25) {
+                score -= 5;
+            }
         }
 
-        // Dissolved Oxygen
-        if (reading.getDissolvedOxygen() != null) {
-            double doLevel = reading.getDissolvedOxygen();
-            if (doLevel < 5.0 || doLevel > 8.0) { score -= 15; dissolvedOxygenAlert = true; overallStatus = "ATTENTION"; }
-            else if (doLevel < 5.5 || doLevel > 7.5) score -= 8;
+        /* =========================
+           Humidity Check (40 - 90% optimal for most plants)
+        ========================== */
+        if (reading.getHumidity() != null) {
+            double humidity = reading.getHumidity();
+
+            if (humidity < 40 || humidity > 90) {
+                score -= 10;
+                humidityAlert = true;
+                overallStatus = "ATTENTION";
+            } else if (humidity < 50 || humidity > 80) {
+                score -= 5;
+            }
         }
 
-        // Water Level
+        /* =========================
+           Water Level (safe range varies by system)
+        ========================== */
         if (reading.getWaterLevel() != null) {
             double level = reading.getWaterLevel();
-            if (level < 20 || level > 80) { score -= 15; waterLevelAlert = true; overallStatus = "CRITICAL"; }
-            else if (level < 30 || level > 75) score -= 8;
+
+            // Assuming 20-80% is safe range
+            if (level < 20 || level > 80) {
+                score -= 15;
+                waterLevelAlert = true;
+                overallStatus = "CRITICAL";
+            } else if (level < 30 || level > 75) {
+                score -= 8;
+            }
         }
 
-        // Water Flow
+        /* =========================
+           Water Flow (0.5 - 2.0 L/min for aquaponics)
+        ========================== */
         if (reading.getWaterFlow() != null) {
             double flow = reading.getWaterFlow();
-            if (flow < 0.5 || flow > 2.0) { score -= 12; waterFlowAlert = true; overallStatus = "ATTENTION"; }
+
+            if (flow < 0.5 || flow > 2.0) {
+                score -= 12;
+                waterFlowAlert = true;
+                overallStatus = "ATTENTION";
+            }
         }
 
-        // Ammonia
-        if (reading.getAmmonia() != null) {
-            double ammonia = reading.getAmmonia();
-            if (ammonia > 0.05) { score -= 20; ammoniaAlert = true; overallStatus = "CRITICAL"; }
-            else if (ammonia > 0.02) { score -= 10; overallStatus = "ATTENTION"; }
-        }
-
-        // Optional Humidity
-        if (reading.getHumidity() != null && (reading.getHumidity() < 40 || reading.getHumidity() > 90)) score -= 5;
-
+        // Clamp score
         score = Math.max(0, Math.min(100, score));
 
-        // Health Status
+        /* =========================
+           Health Status
+        ========================== */
         String healthStatus;
-        if (score >= 85) healthStatus = "Excellent";
-        else if (score >= 70) healthStatus = "Good";
-        else if (score >= 50) healthStatus = "Warning";
-        else { healthStatus = "Critical"; overallStatus = "CRITICAL"; }
+        if (score >= 85) {
+            healthStatus = "Excellent";
+        } else if (score >= 70) {
+            healthStatus = "Good";
+        } else if (score >= 50) {
+            healthStatus = "Warning";
+        } else {
+            healthStatus = "Critical";
+        }
+
+        // If critical health, set overall to CRITICAL
+        if (healthStatus.equals("Critical")) {
+            overallStatus = "CRITICAL";
+        }
 
         // Attach analytics
         reading.setWaterQualityScore(score);
         reading.setHealthStatus(healthStatus);
         reading.setPhAlert(phAlert);
         reading.setTemperatureAlert(temperatureAlert);
-        reading.setDissolvedOxygenAlert(dissolvedOxygenAlert);
+        reading.setHumidityAlert(humidityAlert);
         reading.setWaterLevelAlert(waterLevelAlert);
         reading.setWaterFlowAlert(waterFlowAlert);
-        reading.setAmmoniaAlert(ammoniaAlert);
         reading.setOverallStatus(overallStatus);
 
         return repository.save(reading);
     }
 
     /* =====================================================
-       GET ALL READINGS
+       GET ALL READINGS (with pagination)
     ===================================================== */
+
     public Page<SensorReading> getAll(Pageable pageable) {
-        if (pageable == null) throw new IllegalArgumentException("Pageable cannot be null");
+        if (pageable == null) {
+            throw new IllegalArgumentException("Pageable cannot be null");
+        }
         return repository.findAll(pageable);
     }
+
+    /* =====================================================
+       GET LATEST READING (returns Optional)
+    ===================================================== */
 
     public Optional<SensorReading> getLatest() {
         return repository.findFirstByOrderByTimestampDesc();
     }
 
+    /* =====================================================
+       GET BY DATE RANGE (with pagination)
+    ===================================================== */
+
     public Page<SensorReading> getByDateRange(LocalDateTime start, LocalDateTime end, Pageable pageable) {
-        if (start == null || end == null) throw new IllegalArgumentException("Start and end dates cannot be null");
-        if (start.isAfter(end)) throw new IllegalArgumentException("Start date cannot be after end date");
-        if (pageable == null) throw new IllegalArgumentException("Pageable cannot be null");
+        if (start == null || end == null) {
+            throw new IllegalArgumentException("Start and end dates cannot be null");
+        }
+        if (start.isAfter(end)) {
+            throw new IllegalArgumentException("Start date cannot be after end date");
+        }
+        if (pageable == null) {
+            throw new IllegalArgumentException("Pageable cannot be null");
+        }
         return repository.findByTimestampBetween(start, end, pageable);
     }
 
     /* =====================================================
-       LAST 24 / 7 / 30 DAYS & N HOURS
+       GET LAST 24 HOURS (without pagination - for charts)
+       Uses the latest timestamp in DB as reference point
     ===================================================== */
+
     public List<SensorReading> getLast24Hours() {
-        return getLastNHours(24);
-    }
-
-    public List<SensorReading> getLast7Days() {
-        return getLastNHours(7 * 24);
-    }
-
-    public List<SensorReading> getLast30Days() {
-        return getLastNHours(30 * 24);
-    }
-
-    public List<SensorReading> getLastNHours(int hours) {
-        if (hours <= 0) throw new IllegalArgumentException("Hours must be > 0");
-
-        Optional<SensorReading> latestOpt = repository.findFirstByOrderByTimestampDesc();
-        if (latestOpt.isEmpty()) return List.of();
-
-        LocalDateTime latest = latestOpt.get().getTimestamp();
-        LocalDateTime from = latest.minusHours(hours);
-        return repository.findByTimestampBetweenOrderByTimestampAsc(from, latest);
-    }
-
-    /* =====================================================
-       GET BY ALERT STATUS
-    ===================================================== */
-    public List<SensorReading> getByAlertStatus(String status) {
-        if (status == null || status.isBlank()) throw new IllegalArgumentException("Status is required");
-        if (!status.matches("NORMAL|ATTENTION|CRITICAL")) throw new IllegalArgumentException("Invalid status");
-
-        return repository.findByOverallStatus(status);
-    }
-}
+        // Get the latest timestamp from database
+        Optional<SensorReading> latestReadingOpt = repository.findFirstByOrder
