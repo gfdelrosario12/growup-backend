@@ -34,8 +34,8 @@ public class SecurityConfig {
 
         config.setAllowedOrigins(List.of(
                 "http://localhost:3000",
-                "https://growup-ph.duckdns.org",
-                "http://growup-ph.duckdns.org"
+                "http://growup-ph.duckdns.org:3000",
+                "https://growup-ph.duckdns.org"
         ));
 
         config.setAllowedMethods(List.of(
