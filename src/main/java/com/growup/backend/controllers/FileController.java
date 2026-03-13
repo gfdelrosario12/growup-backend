@@ -7,7 +7,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/files")
@@ -25,13 +27,21 @@ public class FileController {
        Stored in: gallery/screenshots/
     ===================================================== */
     @PostMapping("/snapshot")
-    public ResponseEntity<FileUploadResponse> uploadSnapshot(
+    public ResponseEntity<?> uploadSnapshot(
             @RequestParam("file") MultipartFile file
-    ) throws IOException {
-
-        return ResponseEntity.ok(
-                fileService.uploadSnapshot(file)
-        );
+    ) {
+        try {
+            if (file.isEmpty()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "File is empty"));
+            }
+            return ResponseEntity.ok(
+                    fileService.uploadSnapshot(file)
+            );
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to upload snapshot: " + e.getMessage()));
+        }
     }
 
     /* =====================================================
@@ -39,13 +49,21 @@ public class FileController {
        Stored in: gallery/recordings/
     ===================================================== */
     @PostMapping("/recording")
-    public ResponseEntity<FileUploadResponse> uploadRecording(
+    public ResponseEntity<?> uploadRecording(
             @RequestParam("file") MultipartFile file
-    ) throws IOException {
-
-        return ResponseEntity.ok(
-                fileService.uploadRecording(file)
-        );
+    ) {
+        try {
+            if (file.isEmpty()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "File is empty"));
+            }
+            return ResponseEntity.ok(
+                    fileService.uploadRecording(file)
+            );
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to upload recording: " + e.getMessage()));
+        }
     }
 
     /* =====================================================
@@ -68,12 +86,15 @@ public class FileController {
        DELETE /api/files?key=gallery/screenshots/file.jpg
     ===================================================== */
     @DeleteMapping
-    public ResponseEntity<Void> deleteFile(
+    public ResponseEntity<Map<String, String>> deleteFile(
             @RequestParam String key
     ) {
-
-        fileService.deleteFile(key);
-
-        return ResponseEntity.noContent().build();
+        try {
+            fileService.deleteFile(key);
+            return ResponseEntity.ok(Map.of("status", "File deleted successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to delete file: " + e.getMessage()));
+        }
     }
 }

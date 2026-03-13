@@ -1,31 +1,35 @@
 package com.growup.backend.repositories;
 
 import com.growup.backend.models.MLResult;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface MLResultRepository extends JpaRepository<MLResult, Long> {
 
-    // Get results within a time range (for frontend history)
-    List<MLResult> findByRecordedAtBetween(
+    // Get results within a time range with pagination
+    Page<MLResult> findByRecordedAtBetween(
             LocalDateTime start,
-            LocalDateTime end
+            LocalDateTime end,
+            Pageable pageable
     );
 
-    // Optional: Get results by device (recommended for IoT scalability)
-    List<MLResult> findByDeviceId(String deviceId);
+    // Get results by device with pagination
+    Page<MLResult> findByDeviceId(String deviceId, Pageable pageable);
 
-    // Optional: Get device results within time range
-    List<MLResult> findByDeviceIdAndRecordedAtBetween(
+    // Get device results within time range with pagination
+    Page<MLResult> findByDeviceIdAndRecordedAtBetween(
             String deviceId,
             LocalDateTime start,
-            LocalDateTime end
+            LocalDateTime end,
+            Pageable pageable
     );
 
-    // Optional: Get latest result (useful for dashboard)
-    List<MLResult> findTop1ByOrderByRecordedAtDesc();
+    // Get latest result
+    Optional<MLResult> findFirstByOrderByRecordedAtDesc();
 }

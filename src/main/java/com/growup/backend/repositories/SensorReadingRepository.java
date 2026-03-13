@@ -1,6 +1,8 @@
 package com.growup.backend.repositories;
 
 import com.growup.backend.models.SensorReading;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -15,40 +17,37 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, Lo
        LATEST READING
     ========================== */
 
-    Optional<SensorReading> findTopByOrderByTimestampDesc();
-
+    Optional<SensorReading> findFirstByOrderByTimestampDesc();
 
     /* =========================
-       CUSTOM RANGE
+       CUSTOM RANGE (with pagination)
     ========================== */
 
-    List<SensorReading> findByTimestampBetween(
+    Page<SensorReading> findByTimestampBetween(
+            LocalDateTime start,
+            LocalDateTime end,
+            Pageable pageable
+    );
+
+    /* =========================
+       CUSTOM RANGE (without pagination)
+       SORTED ASCENDING for time-series charts (oldest first)
+    ========================== */
+
+    List<SensorReading> findByTimestampBetweenOrderByTimestampAsc(
             LocalDateTime start,
             LocalDateTime end
     );
 
-
     /* =========================
-       LAST 24 HOURS SUPPORT
+       CUSTOM RANGE - DESCENDING ORDER
+       For recent-first queries
     ========================== */
 
-    List<SensorReading> findByTimestampAfter(
-            LocalDateTime time
+    List<SensorReading> findByTimestampBetweenOrderByTimestampDesc(
+            LocalDateTime start,
+            LocalDateTime end
     );
-
-
-    /* =========================
-       SORTED HISTORY (Charts)
-    ========================== */
-
-    List<SensorReading> findAllByOrderByTimestampAsc();
-
-
-    /* =========================
-       EXPORT SUPPORT
-    ========================== */
-
-    List<SensorReading> findAllByOrderByTimestampDesc();
 
 
     /* =========================

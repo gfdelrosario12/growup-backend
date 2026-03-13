@@ -96,6 +96,16 @@ public class SensorReading {
         this.timestamp = timestamp;
     }
 
+    /* =========================
+       LIFECYCLE CALLBACKS
+    ========================== */
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.timestamp == null) {
+            this.timestamp = LocalDateTime.now();
+        }
+    }
 
     /* =========================
        GETTERS & SETTERS
